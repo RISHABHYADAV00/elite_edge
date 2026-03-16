@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Edge - Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #d4af37;
+            --primary-dark: #b5952f;
+            --secondary: #1a1a1a;
+            --accent: #2c2c2c;
+            --text-light: #f5f5f5;
+            --text-dim: #a0a0a0;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-heading: 'Playfair Display', serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            color: var(--text-light);
+            background-color: var(--secondary);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: var(--accent);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-family: var(--font-heading);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-light);
+            letter-spacing: 2px;
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--primary);
+            font-weight: 400;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            font-family: var(--font-heading);
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .btn-refresh {
+            background: var(--primary);
+            color: var(--secondary);
+            border: none;
+            padding: 10px 20px;
+            font-family: var(--font-body);
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-refresh:hover {
+            background: var(--primary-dark);
+        }
+
+        .table-container {
+            background: var(--accent);
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .status-badge {
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .services-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .service-tag {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .loading, .error-msg {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-dim);
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <a href="index.html" class="logo">ELITE<span>ADMIN</span></a>
+        <div>
+            <i class="fa-solid fa-user-circle"></i> Admin
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="dashboard-header">
+            <h2>Recent Bookings</h2>
+            <button class="btn-refresh" onclick="fetchBookings()">
+                <i class="fa-solid fa-rotate-right"></i> Refresh Data
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Client Detail</th>
+                        <th>Services</th>
+                        <th>Contact</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-body">
+                    <tr>
+                        <td colspan="5" class="loading">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Loading bookings from MongoDB...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function fetchBookings() {
+            const tbody = document.getElementById('bookings-body');
+            tbody.innerHTML = `<tr><td colspan="5" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</td></tr>`;
+
+            try {
+                const response = await fetch('http://localhost:5000/api/bookings');
+                const data = await response.json();
+
+                if (data.success && data.bookings.length > 0) {
+                    tbody.innerHTML = '';
+                    data.bookings.forEach(booking => {
+                        const servicesHtml = booking.services.map(s => `<span class="service-tag">${s}</span>`).join('');
+                        const row = `
+                            <tr>
+                                <td>
+                                    <strong>${booking.date || 'N/A'}</strong><br>
+                                    <span style="color: var(--text-dim); font-size: 0.9rem;">${booking.time || 'N/A'}</span>
+                                </td>
+                                <td>
+                                    <strong>${booking.name || 'N/A'}</strong><br>
+                                    <span style="color: var(--text-dim); font-size: 0.9rem;">${booking.address || 'No address provided'}</span>
+                                </td>
+                                <td>
+                                    <div class="services-list">${servicesHtml || 'N/A'}</div>
+                                </td>
+                                <td>
+                                    ${booking.phone || 'N/A'}<br>
+                                    <span style="color: var(--text-dim); font-size: 0.9rem;">${booking.email || 'N/A'}</span>
+                                </td>
+                                <td><span class="status-badge">Confirmed</span></td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                } else if (data.success) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="loading">No bookings found in the database.</td></tr>`;
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="5" class="error-msg">Error: ${data.message}</td></tr>`;
+                }
+            } catch (error) {
+                console.error("Fetch error:", error);
+                tbody.innerHTML = `<tr><td colspan="5" class="error-msg"><i class="fa-solid fa-triangle-exclamation"></i> Cannot connect to backend server. Make sure 'node server.js' is running.</td></tr>`;
+            }
+        }
+
+        // Load initially
+        fetchBookings();
+    </script>
+</body>
+</html>
